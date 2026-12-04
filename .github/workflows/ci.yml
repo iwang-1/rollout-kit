@@ -1,0 +1,10 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  infra:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive modules
+      - run: cd modules/queue_worker && terraform init -backend=false && terraform validate
