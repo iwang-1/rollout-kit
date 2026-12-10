@@ -2,10 +2,10 @@
 
 Infrastructure-as-code and release tooling, exercised locally (LocalStack for AWS, kind for Kubernetes).
 
-- **`modules/queue_worker`** — reusable Terraform module: SQS work queue with dead-letter redrive, DynamoDB state table (PITR), versioned S3 bucket, and a least-privilege worker IAM role (no wildcard actions).
-- **`live/`** — Terragrunt environments (`dev`, `staging`) sharing one `root.hcl` (generated provider + per-env local state); environments differ only by inputs (e.g. `maxReceiveCount` 3 vs 5). `scripts/tg.sh` runs Terragrunt in a container.
-- **`rollout/canary.py`** — replica-ratio canary controller (Python, Kubernetes client). Steps 25/50/100%; scales stable down only after the canary is Ready; a health-gate callback is checked at each step; any failure deletes the canary and restores stable. Promotion rolls the stable Deployment to the new image, then retires the canary.
-- **CI** — `terraform fmt` + `validate` workflow.
+- **`modules/queue_worker`** - reusable Terraform module: SQS work queue with dead-letter redrive, DynamoDB state table (PITR), versioned S3 bucket, and a least-privilege worker IAM role (no wildcard actions).
+- **`live/`** - Terragrunt environments (`dev`, `staging`) sharing one `root.hcl` (generated provider + per-env local state); environments differ only by inputs (e.g. `maxReceiveCount` 3 vs 5). `scripts/tg.sh` runs Terragrunt in a container.
+- **`rollout/canary.py`** - replica-ratio canary controller (Python, Kubernetes client). Steps 25/50/100%; scales stable down only after the canary is Ready; a health-gate callback is checked at each step; any failure deletes the canary and restores stable. Promotion rolls the stable Deployment to the new image, then retires the canary.
+- **CI** - `terraform fmt` + `validate` workflow.
 
 ## Tests (`pytest`)
 - `test_infra.py`: applies both environments to LocalStack, checks real resources with boto3 (redrive policy, table keys, no wildcard IAM actions) and that a second `plan` reports no changes.
