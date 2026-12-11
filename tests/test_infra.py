@@ -6,7 +6,8 @@ EP = dict(endpoint_url="http://localhost:4566", region_name="us-east-1", aws_acc
 
 @pytest.fixture(scope="module", autouse=True)
 def applied():
-    subprocess.run(["scripts/tg.sh", "run-all", "apply"], check=True, capture_output=True)
+    r = subprocess.run(["scripts/tg.sh", "run-all", "apply"], capture_output=True, text=True)
+    assert r.returncode == 0, (r.stdout + r.stderr)[-2500:]
 
 
 @pytest.mark.parametrize("env,max_rx", [("dev", 3), ("staging", 5)])
