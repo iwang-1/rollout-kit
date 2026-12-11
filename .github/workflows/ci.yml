@@ -34,6 +34,5 @@ jobs:
         with: { cluster_name: rk }
       - run: docker run -d -p 4566:4566 localstack/localstack:3.8
       - run: pip install kubernetes pytest boto3
-      - run: docker pull nginx:1.27-alpine nginx:1.27.2-alpine && kind load docker-image nginx:1.27-alpine nginx:1.27.2-alpine --name rk
       - run: until curl -fs localhost:4566/_localstack/health >/dev/null; do sleep 2; done
       - run: pytest -v tests/test_rollout.py tests/test_infra.py
