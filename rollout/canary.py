@@ -36,6 +36,11 @@ def rollout(apps, ns, name, image, steps=(25, 50, 100), gate=lambda: True, step_
     stable = apps.read_namespaced_deployment(name, ns)
     total = total or stable.spec.replicas
     canary_name, old_image = name + "-canary", stable.spec.template.spec.containers[0].image
+    try:                                            # a canary left by a crashed run would make create fail with 409
+        apps.delete_namespaced_deployment(canary_name, ns)
+    except client.ApiException as e:
+        if e.status != 404:
+            raise
     apps.create_namespaced_deployment(ns, _canary_spec(stable, canary_name, image))
     reached = 0
 

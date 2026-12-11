@@ -1,10 +1,39 @@
 name: ci
 on: [push, pull_request]
 jobs:
-  infra:
-    runs-on: ubuntu-latest
+  unit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install kubernetes pytest
+      - name: Canary unit tests (fake Kubernetes client) and IAM policy check
+        run: pytest -s -v tests/test_canary.py tests/test_iam_policy.py
+  terraform:
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
+        with: { terraform_wrapper: false }
       - run: terraform fmt -check -recursive modules
-      - run: cd modules/queue_worker && terraform init -backend=false && terraform validate
+      - name: Validate module (no backend, no credentials)
+        run: cd modules/queue_worker && terraform init -backend=false && terraform validate
+      - name: Validate live environments through Terragrunt (generated provider uses fake keys and skips AWS calls)
+        run: |
+          curl -fsSL -o /usr/local/bin/terragrunt https://github.com/gruntwork-io/terragrunt/releases/download/v0.69.13/terragrunt_linux_amd64
+          chmod +x /usr/local/bin/terragrunt
+          cd live && terragrunt run-all validate --terragrunt-non-interactive
+  integration:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: helm/kind-action@v1
+        with: { cluster_name: rk }
+      - run: docker run -d -p 4566:4566 localstack/localstack:3.8
+      - run: pip install kubernetes pytest boto3
+      - run: docker pull nginx:1.27-alpine nginx:1.27.2-alpine && kind load docker-image nginx:1.27-alpine nginx:1.27.2-alpine --name rk
+      - run: until curl -fs localhost:4566/_localstack/health >/dev/null; do sleep 2; done
+      - run: pytest -v tests/test_rollout.py tests/test_infra.py
